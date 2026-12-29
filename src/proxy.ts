@@ -18,8 +18,16 @@ export const config = {
   // sitemap.xml. Crawlers only ever read those two at the origin root: a 307 to
   // /en/robots.txt reads as "this site has no robots.txt", and the sitemap
   // redirect makes every URL inside it untrusted.
+  //
+  // `sw.js` is here for the service worker, and it is the same failure one
+  // step further on: a browser will not register a worker whose script
+  // answered with a redirect, so /sw.js redirected to /en/sw.js is not a
+  // worker at a bad URL, it is no worker at all — and no notifications with
+  // it. Named exactly rather than excluding every `.js` path, which would be
+  // broader than the one file that needs it; the app's own bundles are
+  // unaffected either way, since `_next/static` is already excluded above.
   matcher: [
-    "/((?!api|_next/static|_next/image|.*\\.(?:json|png|ico|svg|txt|xml|webmanifest)$).*)",
+    "/((?!api|_next/static|_next/image|sw\\.js|.*\\.(?:json|png|ico|svg|txt|xml|webmanifest)$).*)",
     "/(en|fr)/:path*",
   ],
 };

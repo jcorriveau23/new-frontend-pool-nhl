@@ -71,6 +71,25 @@ export function apiGet<T>(path: string): Promise<ApiResult<T>> {
 }
 
 /*
+Authenticated GET, for the reads that answer per account — a participant's own
+picks, their notification preferences. The token is required for the same
+reason as `apiPost`'s.
+*/
+export function apiAuthedGet<T>(
+  path: string,
+  jwt: string | null | undefined,
+): Promise<ApiResult<T>> {
+  if (!jwt) {
+    return Promise.resolve({ ok: false, error: UNAUTHENTICATED });
+  }
+
+  return request<T>(path, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${jwt}` },
+  });
+}
+
+/*
 Authenticated POST. The token is required: passing a missing one used to send
 the literal `Bearer undefined` and get a confusing backend error, so an absent
 token short-circuits to an `unauthenticated` result instead.
