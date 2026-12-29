@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiGet, apiPost } from "./client-api";
+import { apiAuthedGet, apiGet, apiPost } from "./client-api";
 
 const mockFetch = (impl: (url: string, init?: RequestInit) => Response) => {
   const spy = vi.fn((url: string, init?: RequestInit) =>
@@ -107,6 +107,44 @@ describe("apiPost", () => {
     const spy = mockFetch(() => json({}));
 
     expect(await apiPost("/create-trade", {}, jwt)).toEqual({
+      ok: false,
+      error: "unauthenticated",
+    });
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("apiAuthedGet", () => {
+  it("sends the bearer token on a GET and returns the parsed body", async () => {
+    const spy = mockFetch(() => json({ survivor_pick: true }));
+
+    const res = await apiAuthedGet("/push/preferences", "the-token");
+
+    expect(spy.mock.calls[0][0]).toBe("/api-rust/push/preferences");
+    const init = spy.mock.calls[0][1]!;
+    expect(init.method).toBe("GET");
+    expect(init.headers).toEqual({ Authorization: "Bearer the-token" });
+    expect(res).toEqual({ ok: true, data: { survivor_pick: true } });
+  });
+
+  it("forwards the backend error body on a failed status", async () => {
+    mockFetch(() => new Response("not yours", { status: 403 }));
+
+    expect(await apiAuthedGet("/push/preferences", "the-token")).toEqual({
+      ok: false,
+      error: "not yours",
+    });
+  });
+
+  // The same guard as `apiPost`: no "Bearer undefined" reaching the backend.
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["empty", ""],
+  ])("does not call the backend when the token is %s", async (_label, jwt) => {
+    const spy = mockFetch(() => json({}));
+
+    expect(await apiAuthedGet("/push/preferences", jwt)).toEqual({
       ok: false,
       error: "unauthenticated",
     });
