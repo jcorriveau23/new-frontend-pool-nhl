@@ -186,15 +186,24 @@ export default function SurvivorPoolPage(props: Props) {
   Null until they are in, so the badge below says nothing rather than
   flickering onto the tab on every page load before the answer arrives.
   */
-  const [myPicks, setMyPicks] = React.useState<SurvivorPickView[] | null>(null);
-
   const userId = userData.info?.id;
+  const [myPicksState, setMyPicksState] = React.useState<{
+    userId: string | undefined;
+    picks: SurvivorPickView[] | null;
+  } | null>(null);
   const participant = participantOf(pool, userId);
   const canAdminister = hasSurvivorPrivilege(pool, userId);
   const jwt = userSession.info?.jwt;
   // Read as a boolean rather than through `participant`, so the load below
   // re-runs when the caller joins and not every time the object identity moves.
   const isParticipating = participant !== null;
+  const myPicks =
+    jwt &&
+    isParticipating &&
+    myPicksState !== null &&
+    myPicksState.userId === userId
+      ? myPicksState.picks
+      : null;
 
   /*
   The open tab, read straight off the URL rather than mirrored into state:
@@ -256,6 +265,8 @@ export default function SurvivorPoolPage(props: Props) {
   );
 
   React.useEffect(() => {
+    // Fetch the current standings; state is updated when the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStandings();
   }, [loadStandings]);
 
@@ -299,16 +310,17 @@ export default function SurvivorPoolPage(props: Props) {
   */
   const loadMyPicks = React.useCallback(async () => {
     if (!jwt || !isParticipating) {
-      setMyPicks(null);
       return;
     }
     const res = await fetchMyPicks(pool.name, jwt);
     // Silent: this only decides whether a badge appears, and a toast about it
     // would be the loudest thing on a page that loaded correctly.
-    setMyPicks(res.ok ? res.data : null);
-  }, [jwt, isParticipating, pool.name]);
+    setMyPicksState({ userId, picks: res.ok ? res.data : null });
+  }, [jwt, isParticipating, pool.name, userId]);
 
   React.useEffect(() => {
+    // Fetch picks for the current participant; state is updated on resolution.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMyPicks();
   }, [loadMyPicks]);
 

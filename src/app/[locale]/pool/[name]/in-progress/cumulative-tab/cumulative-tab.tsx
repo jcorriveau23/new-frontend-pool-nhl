@@ -74,7 +74,6 @@ import { toast } from "sonner";
 import InformationIcon from "@/components/information-box";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import LineupDialog from "@/components/lineup-dialog";
-import { getPoolerCapUsage } from "@/lib/lineup-analytics";
 import { PoolerUserGlobalSelector } from "@/components/pool-user-selector";
 import {
   GamesNightStatus,

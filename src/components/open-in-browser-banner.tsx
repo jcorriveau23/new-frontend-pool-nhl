@@ -103,6 +103,8 @@ export default function OpenInBrowserBanner() {
       return;
     }
 
+    // One-time browser/webview detection after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTrap({ app, escape: platform, intentUrl });
   }, []);
 

@@ -34,6 +34,10 @@ import { cn } from "@/lib/utils";
 // menu item.
 const FACEBOOK_APP_ID = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
 
+const subscribeToSharePlatform = () => () => {};
+const getSharePlatformSnapshot = () =>
+  `${Boolean(navigator.share)}:${/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)}`;
+
 interface Props {
   poolName: string;
   className?: string;
@@ -44,19 +48,15 @@ interface Props {
 // explicit targets below are what desktop browsers get.
 export default function SharePoolButton({ poolName, className }: Props) {
   const t = useTranslations();
-  // navigator is not there during SSR, and gating on it at render time would
-  // desync the first client render. Resolved after mount instead.
-  const [platform, setPlatform] = React.useState({
-    nativeShare: false,
-    mobile: false,
-  });
-
-  React.useEffect(() => {
-    setPlatform({
-      nativeShare: !!navigator.share,
-      mobile: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent),
-    });
-  }, []);
+  const platformSnapshot = React.useSyncExternalStore(
+    subscribeToSharePlatform,
+    getSharePlatformSnapshot,
+    () => "false:false",
+  );
+  const [nativeShare, mobile] = platformSnapshot
+    .split(":")
+    .map((value) => value === "true");
+  const platform = { nativeShare, mobile };
 
   const label = t("SharePool", { pool: poolName });
   const message = t("SharePoolInvite", { pool: poolName });

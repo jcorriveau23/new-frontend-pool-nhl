@@ -4,7 +4,7 @@ Tells if there is a live game, also keeps the information of which teams plays a
 */
 "use client";
 import { Game, GameState } from "@/data/nhl/game";
-import React, { createContext, useContext, ReactNode, useEffect } from "react";
+import React, { createContext, useContext, ReactNode } from "react";
 import { useDateContext } from "./date-context";
 
 export enum GamesNightStatus {
@@ -44,55 +44,49 @@ export const GamesNightProvider: React.FC<GamesNightProviderProps> = ({
   children,
 }) => {
   const { score } = useDateContext();
-  const [gamesNightStatus, setGamesNightStatus] =
-    React.useState<GamesNightStatus | null>(null);
-  const [playingAgainst, setPlayingAgainst] = React.useState<
-    Record<number, number>
-  >({});
-  const [gameByTeam, setGameByTeam] = React.useState<Record<number, Game>>({});
-
-  const updateGamesNightContext = (games: Game[]) => {
-    if (games?.length === 0) {
-      // If the list of game is empty, we consider there is no game.
-      setGamesNightStatus(GamesNightStatus.NO_GAMES);
+  const { gamesNightStatus, playingAgainst, gameByTeam } = React.useMemo(() => {
+    if (score === undefined) {
+      return {
+        gamesNightStatus: null,
+        playingAgainst: {},
+        gameByTeam: {},
+      };
     }
-    if (
-      games.every(
-        (g) => g.gameState === GameState.OFF || g.gameState === GameState.PPD,
-      )
-    ) {
-      // If there is any live games the global night status would be LIVE.
-      setGamesNightStatus(GamesNightStatus.COMPLETED);
+
+    const games = score?.games ?? [];
+    let status: GamesNightStatus;
+    if (games.length === 0) {
+      status = GamesNightStatus.NO_GAMES;
     } else if (
       games.every(
-        (g) =>
-          g.gameState === GameState.FUT ||
-          g.gameState === GameState.PRE ||
-          g.gameState === GameState.PPD,
+        (game) =>
+          game.gameState === GameState.OFF || game.gameState === GameState.PPD,
       )
     ) {
-      // If all games as not started, the global night status would be NOT_STARTED.
-      setGamesNightStatus(GamesNightStatus.NOT_STARTED);
+      status = GamesNightStatus.COMPLETED;
+    } else if (
+      games.every(
+        (game) =>
+          game.gameState === GameState.FUT ||
+          game.gameState === GameState.PRE ||
+          game.gameState === GameState.PPD,
+      )
+    ) {
+      status = GamesNightStatus.NOT_STARTED;
     } else {
-      // Else all games are completed.
-      setGamesNightStatus(GamesNightStatus.LIVE);
+      status = GamesNightStatus.LIVE;
     }
 
     const playingAgainst: Record<number, number> = {};
     const gameByTeam: Record<number, Game> = {};
-    games.map((g) => {
-      playingAgainst[g.awayTeam.id] = g.homeTeam.id;
-      playingAgainst[g.homeTeam.id] = g.awayTeam.id;
-      gameByTeam[g.awayTeam.id] = g;
-      gameByTeam[g.homeTeam.id] = g;
-    });
+    for (const game of games) {
+      playingAgainst[game.awayTeam.id] = game.homeTeam.id;
+      playingAgainst[game.homeTeam.id] = game.awayTeam.id;
+      gameByTeam[game.awayTeam.id] = game;
+      gameByTeam[game.homeTeam.id] = game;
+    }
 
-    setPlayingAgainst(playingAgainst);
-    setGameByTeam(gameByTeam);
-  };
-  // Update the selected date based on the query parameter.
-  useEffect(() => {
-    updateGamesNightContext(score?.games ?? []);
+    return { gamesNightStatus: status, playingAgainst, gameByTeam };
   }, [score]);
 
   const contextValue: GamesNightContextProps = {

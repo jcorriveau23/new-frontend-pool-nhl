@@ -59,7 +59,6 @@ export default function HistoryTab() {
     usePoolContext();
   const t = useTranslations();
   const format = useFormatter();
-  const [history, setHistory] = React.useState<DailyHistory[] | null>(null);
   const lineupEvents = useLineupEvents();
   const [eventToDrop, setEventToDrop] =
     React.useState<LineupEventChange | null>(null);
@@ -78,7 +77,7 @@ export default function HistoryTab() {
           year: "numeric",
         });
 
-  const getDailyMovement = (
+  const getDailyMovement = React.useCallback((
     participant: string,
     oldRoster: string[],
     newRoster: string[],
@@ -92,9 +91,9 @@ export default function HistoryTab() {
     }
 
     return { participant, addedPlayerIds: added, removedPlayerIds: removed };
-  };
+  }, []);
 
-  const getDailyRoster = (participant: string, jDate: string): string[] => {
+  const getDailyRoster = React.useCallback((participant: string, jDate: string): string[] => {
     // Get the daily roster of a participant for a specific date.
     if (!poolInfo.context?.score_by_day?.[jDate]) {
       return [];
@@ -110,9 +109,9 @@ export default function HistoryTab() {
       poolInfo.context.score_by_day[jDate][participant].roster.G,
     );
     return forwards.concat(defenders, goalies);
-  };
+  }, [poolInfo]);
 
-  const getLatestRoster = (participant: string): string[] => {
+  const getLatestRoster = React.useCallback((participant: string): string[] => {
     // Get the current roster of a participant.
     if (!poolInfo.context?.pooler_roster[participant]) {
       return [];
@@ -128,9 +127,9 @@ export default function HistoryTab() {
     ].chosen_goalies.map((playerId) => playerId.toString());
 
     return forwards.concat(defenders, goalies);
-  };
+  }, [poolInfo]);
 
-  const GetAllHistory = async () => {
+  const getAllHistory = React.useCallback(() => {
     // Parse all history of the pool.
     if (poolInfo.context === null || poolInfo.participants === null) {
       return null;
@@ -224,25 +223,25 @@ export default function HistoryTab() {
     // Waiver claims are listed as swaps rather than as a player that came
     // and one that went. The lineup changes the pool has on record go in last,
     // since each one supersedes the movements derived for its day.
-    setHistory(
-      addLineupEventsToHistory(
-        addWaiversToHistory(
-          historyTmp,
-          poolInfo.context.roster_transactions ?? [],
-          participantName,
-        ),
-        poolInfo.context.lineup_events ?? [],
+    return addLineupEventsToHistory(
+      addWaiversToHistory(
+        historyTmp,
+        poolInfo.context.roster_transactions ?? [],
         participantName,
       ),
+      poolInfo.context.lineup_events ?? [],
+      participantName,
     );
-  };
+  }, [
+    dictUsers,
+    getDailyMovement,
+    getDailyRoster,
+    getLatestRoster,
+    lastFormatDate,
+    poolInfo,
+  ]);
 
-  // Rebuilt whenever the pool is written to, which is what re-dating or
-  // dropping an event does: `date_updated` is the version stamp every mutation
-  // bumps, so the list cannot go on showing the history that was just edited.
-  React.useEffect(() => {
-    GetAllHistory();
-  }, [poolInfo.date_updated]);
+  const history = React.useMemo(() => getAllHistory(), [getAllHistory]);
 
   if (history === null) {
     return (

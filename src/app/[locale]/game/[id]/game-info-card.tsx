@@ -39,7 +39,7 @@ export default function GameInfoCard(props: Props) {
     new Set((props.broadcasts ?? []).map((b) => b.network).filter(Boolean)),
   );
 
-  const InfoItem = ({
+  const renderInfoItem = ({
     icon,
     children,
   }: {
@@ -55,41 +55,56 @@ export default function GameInfoCard(props: Props) {
   return (
     <Card>
       <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-        <InfoItem icon={<CalendarDays className="size-4" />}>
-          {formattedDate}
-        </InfoItem>
-        <InfoItem icon={<Clock className="size-4" />}>{formattedTime}</InfoItem>
-        {venueName ? (
-          <InfoItem icon={<MapPin className="size-4" />}>
-            {venueName}
-            {location ? (
-              <span className="text-muted-foreground"> · {location}</span>
-            ) : null}
-          </InfoItem>
-        ) : null}
-        {networks.length > 0 ? (
-          <InfoItem icon={<Tv className="size-4" />}>
-            <span className="flex flex-wrap gap-1">
-              {networks.map((network) => (
-                <Badge key={network} variant="secondary">
-                  {network}
-                </Badge>
-              ))}
-            </span>
-          </InfoItem>
-        ) : null}
-        {props.ticketsLink ? (
-          <InfoItem icon={<Ticket className="size-4" />}>
-            <a
-              href={props.ticketsLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              {t("Tickets")}
-            </a>
-          </InfoItem>
-        ) : null}
+        {renderInfoItem({
+          icon: <CalendarDays className="size-4" />,
+          children: formattedDate,
+        })}
+        {renderInfoItem({
+          icon: <Clock className="size-4" />,
+          children: formattedTime,
+        })}
+        {venueName
+          ? renderInfoItem({
+              icon: <MapPin className="size-4" />,
+              children: (
+                <>
+                  {venueName}
+                  {location ? (
+                    <span className="text-muted-foreground"> · {location}</span>
+                  ) : null}
+                </>
+              ),
+            })
+          : null}
+        {networks.length > 0
+          ? renderInfoItem({
+              icon: <Tv className="size-4" />,
+              children: (
+                <span className="flex flex-wrap gap-1">
+                  {networks.map((network) => (
+                    <Badge key={network} variant="secondary">
+                      {network}
+                    </Badge>
+                  ))}
+                </span>
+              ),
+            })
+          : null}
+        {props.ticketsLink
+          ? renderInfoItem({
+              icon: <Ticket className="size-4" />,
+              children: (
+                <a
+                  href={props.ticketsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  {t("Tickets")}
+                </a>
+              ),
+            })
+          : null}
       </CardContent>
     </Card>
   );

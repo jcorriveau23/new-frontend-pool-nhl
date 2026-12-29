@@ -102,6 +102,8 @@ export function DataTable<TData, TValue>({
     [hiddenColumns],
   );
 
+  // TanStack Table intentionally exposes mutable methods that React Compiler cannot memoize.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

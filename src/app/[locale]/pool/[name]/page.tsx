@@ -21,7 +21,6 @@ export default function PoolPage(props: { params: Promise<{ name: string }> }) {
   const params = use(props.params);
 
   const getPoolInfo = React.useCallback(async () => {
-    setError(null);
     const poolResponse = await fetchPoolInfo(params.name);
 
     if (typeof poolResponse === "string") {
@@ -38,7 +37,9 @@ export default function PoolPage(props: { params: Promise<{ name: string }> }) {
   }, [params.name, t]);
 
   React.useEffect(() => {
-    getPoolInfo();
+    // Start the fetch; its asynchronous result initializes this page's state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void getPoolInfo();
   }, [getPoolInfo]);
 
   if (poolInfo) {
@@ -62,7 +63,13 @@ export default function PoolPage(props: { params: Promise<{ name: string }> }) {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
         <div className="mt-4 flex justify-center">
-          <Button variant="outline" onClick={getPoolInfo}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setError(null);
+              void getPoolInfo();
+            }}
+          >
             {t("Retry")}
           </Button>
         </div>

@@ -450,6 +450,8 @@ export default function PickTab(props: Props) {
   );
 
   React.useEffect(() => {
+    // Fetch current pick options; state is updated when the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadOptions();
   }, [loadOptions, pool.date_updated]);
 

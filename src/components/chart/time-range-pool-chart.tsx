@@ -56,16 +56,11 @@ export function TimeRangePoolChart(props: TimeRangePoolChartProps) {
 
   // Window kept by the brush, so the header and the legend describe what is
   // actually plotted rather than the whole season.
-  const [brushRange, setBrushRange] = React.useState<{
-    startIndex?: number;
-    endIndex?: number;
-  }>({});
-
-  React.useEffect(() => {
-    // The brush resets itself when the charted days change (position filter,
-    // selected date, pool update), so the stored window has to follow.
-    setBrushRange({});
-  }, [data]);
+  const [brushState, setBrushState] = React.useState<{
+    data: typeof data;
+    range: { startIndex?: number; endIndex?: number };
+  }>({ data, range: {} });
+  const brushRange = brushState.data === data ? brushState.range : {};
 
   const lastIndex = Math.max(data.length - 1, 0);
   const visibleStartIndex = Math.min(brushRange.startIndex ?? 0, lastIndex);
@@ -198,7 +193,7 @@ export function TimeRangePoolChart(props: TimeRangePoolChartProps) {
             stroke="var(--chart-1)"
             fill="var(--muted)"
             tickFormatter={(value) => formatDate(value)}
-            onChange={(range) => setBrushRange(range)}
+            onChange={(range) => setBrushState({ data, range })}
           />
         </LineChart>
       </ChartContainer>

@@ -47,7 +47,7 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
     }
   };
 
-  const PlayerCell = ({
+  const renderPlayerCell = ({
     player,
     align,
   }: {
@@ -78,7 +78,13 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
     </div>
   );
 
-  const ComparisonBar = ({ away, home }: { away: number; home: number }) => {
+  const renderComparisonBar = ({
+    away,
+    home,
+  }: {
+    away: number;
+    home: number;
+  }) => {
     const total = away + home;
     const awayPct = total > 0 ? (away / total) * 100 : 50;
     return (
@@ -89,7 +95,13 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
     );
   };
 
-  const TeamHeader = ({ team, record }: { team: Team; record?: string }) => (
+  const renderTeamHeader = ({
+    team,
+    record,
+  }: {
+    team: Team;
+    record?: string;
+  }) => (
     <div className="flex flex-col items-center gap-1">
       <TeamLogo src={team.logo} width={48} height={48} />
       <span className="text-sm font-semibold">{team.commonName.default}</span>
@@ -99,7 +111,7 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
     </div>
   );
 
-  const GoalieTeamCard = ({
+  const renderGoalieTeamCard = ({
     team,
     goalie,
     totals,
@@ -172,11 +184,17 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {/* Matchup banner */}
       <div className="flex items-center justify-around">
-        <TeamHeader team={awayTeam} record={goalieAway?.teamTotals?.record} />
+        {renderTeamHeader({
+          team: awayTeam,
+          record: goalieAway?.teamTotals?.record,
+        })}
         <span className="text-muted-foreground text-lg font-semibold">
           {t("Versus")}
         </span>
-        <TeamHeader team={homeTeam} record={goalieHome?.teamTotals?.record} />
+        {renderTeamHeader({
+          team: homeTeam,
+          record: goalieHome?.teamTotals?.record,
+        })}
       </div>
 
       {/* Skater leaders comparison */}
@@ -189,20 +207,26 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
             <Card key={leader.category}>
               <CardContent className="flex flex-col gap-2 p-4">
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <PlayerCell player={leader.awayLeader} align="left" />
+                  {renderPlayerCell({
+                    player: leader.awayLeader,
+                    align: "left",
+                  })}
                   <span className="text-muted-foreground text-xs font-semibold uppercase">
                     {categoryLabel(leader.category)}
                   </span>
-                  <PlayerCell player={leader.homeLeader} align="right" />
+                  {renderPlayerCell({
+                    player: leader.homeLeader,
+                    align: "right",
+                  })}
                 </div>
                 <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
                   <span className="w-8 text-left text-lg font-bold tabular-nums">
                     {leader.awayLeader.value}
                   </span>
-                  <ComparisonBar
-                    away={leader.awayLeader.value}
-                    home={leader.homeLeader.value}
-                  />
+                  {renderComparisonBar({
+                    away: leader.awayLeader.value,
+                    home: leader.homeLeader.value,
+                  })}
                   <span className="w-8 text-right text-lg font-bold tabular-nums">
                     {leader.homeLeader.value}
                   </span>
@@ -220,16 +244,16 @@ export default function GamePreview({ matchup, awayTeam, homeTeam }: Props) {
             {t("Goaltending")}
           </h3>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <GoalieTeamCard
-              team={awayTeam}
-              goalie={goalieAway?.leaders?.[0]}
-              totals={goalieAway?.teamTotals}
-            />
-            <GoalieTeamCard
-              team={homeTeam}
-              goalie={goalieHome?.leaders?.[0]}
-              totals={goalieHome?.teamTotals}
-            />
+            {renderGoalieTeamCard({
+              team: awayTeam,
+              goalie: goalieAway?.leaders?.[0],
+              totals: goalieAway?.teamTotals,
+            })}
+            {renderGoalieTeamCard({
+              team: homeTeam,
+              goalie: goalieHome?.leaders?.[0],
+              totals: goalieHome?.teamTotals,
+            })}
           </div>
         </div>
       ) : null}

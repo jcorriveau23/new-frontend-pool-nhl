@@ -20,7 +20,6 @@ export default function Page(props: { params: Promise<{ name: string }> }) {
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    setError(null);
     const res = await fetchSurvivorPool(params.name);
 
     if (!res.ok) {
@@ -37,6 +36,8 @@ export default function Page(props: { params: Promise<{ name: string }> }) {
   }, [params.name, t]);
 
   React.useEffect(() => {
+    // Start the fetch; its asynchronous result initializes this page's state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
@@ -53,7 +54,13 @@ export default function Page(props: { params: Promise<{ name: string }> }) {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
         <div className="mt-4 flex justify-center">
-          <Button variant="outline" onClick={load}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setError(null);
+              void load();
+            }}
+          >
             {t("Retry")}
           </Button>
         </div>

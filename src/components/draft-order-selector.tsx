@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,27 +29,33 @@ export default function DraftOrderSelector() {
   const t = useTranslations();
 
   const positions = userIds.length;
-
-  const [draftOrder, setDraftOrder] = useState<string[]>([]);
-
-  useEffect(() => {
-    setDraftOrder((prevOrder) => {
-      const newOrder = Array.from({ length: userIds.length }, (_, position) =>
-        userIds.includes(prevOrder[position]) ? prevOrder[position] : "",
-      );
-
-      return newOrder.length === prevOrder.length &&
-        newOrder.every((user, position) => user === prevOrder[position])
-        ? prevOrder
-        : newOrder;
-    });
-  }, [userIds]);
+  const userIdsKey = userIds.join("\u0000");
+  const [orderState, setOrderState] = useState<{
+    userIdsKey: string;
+    order: string[];
+  }>({ userIdsKey: "", order: [] });
+  const draftOrder =
+    orderState.userIdsKey === userIdsKey
+      ? orderState.order
+      : Array.from({ length: userIds.length }, (_, position) =>
+          userIds.includes(orderState.order[position])
+            ? orderState.order[position]
+            : "",
+        );
 
   const handleSelectionChange = (position: number, user: string) => {
-    setDraftOrder((prevOrder) => {
-      const newOrder = [...prevOrder];
+    setOrderState((prevState) => {
+      const currentOrder =
+        prevState.userIdsKey === userIdsKey
+          ? prevState.order
+          : Array.from({ length: userIds.length }, (_, index) =>
+              userIds.includes(prevState.order[index])
+                ? prevState.order[index]
+                : "",
+            );
+      const newOrder = [...currentOrder];
       newOrder[position] = user;
-      return newOrder;
+      return { userIdsKey, order: newOrder };
     });
   };
 
@@ -61,7 +67,7 @@ export default function DraftOrderSelector() {
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    setDraftOrder(shuffled);
+    setOrderState({ userIdsKey, order: shuffled });
   };
 
   const startDraft = () => {

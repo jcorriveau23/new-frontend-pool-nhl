@@ -54,15 +54,18 @@ export function DatePicker(props: DatePickerProps) {
   // The calendar opens on the month of the date being displayed instead of the
   // current month, and follows along when the date is changed from the outside
   // (prev/next buttons, url query).
-  const [month, setMonth] = React.useState<Date>(
-    displayedDate ?? props.currentDate,
-  );
   const displayedTime = displayedDate?.getTime();
-  React.useEffect(() => {
+  const [monthState, setMonthState] = React.useState({
+    displayedTime,
+    month: displayedDate ?? props.currentDate,
+  });
+  let month = monthState.month;
+  if (monthState.displayedTime !== displayedTime) {
     if (displayedTime !== undefined) {
-      setMonth(new Date(displayedTime));
+      month = new Date(displayedTime);
     }
-  }, [displayedTime]);
+    setMonthState({ displayedTime, month });
+  }
 
   const isOffCurrentDate =
     props.selectedDate !== null &&
@@ -132,7 +135,9 @@ export function DatePicker(props: DatePickerProps) {
           mode="single"
           selected={displayedDate ?? props.currentDate}
           month={month}
-          onMonthChange={setMonth}
+          onMonthChange={(nextMonth) =>
+            setMonthState({ displayedTime, month: nextMonth })
+          }
           onSelect={props.updateDate}
           className="rounded-md border shadow-sm"
           required
