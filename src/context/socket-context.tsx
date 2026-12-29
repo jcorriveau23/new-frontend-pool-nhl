@@ -22,6 +22,17 @@ import {
 import { useSession } from "./useSessionData";
 import { reconnectDelay } from "@/lib/socket-reconnect";
 
+const subscribeToOnlineStatus = (onChange: () => void) => {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+};
+
+const getOnlineStatus = () => navigator.onLine;
+
 // Declared alongside the frame that carries it, and re-exported here because
 // this is where the app has always imported it from.
 export type { RoomUser };
@@ -115,9 +126,11 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({
   // of leaving the user staring at a dead socket with no idea anything is
   // still being attempted.
   const [nextRetryAt, setNextRetryAt] = useState<number | null>(null);
-  // Assumed true until an effect can read `navigator`, which keeps the first
-  // client render identical to the server's.
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = React.useSyncExternalStore(
+    subscribeToOnlineStatus,
+    getOnlineStatus,
+    () => true,
+  );
   const session = useSession();
 
   const { poolInfo, applyPoolBroadcast, applyDraftDelta, resyncPoolInfo } =
@@ -347,7 +360,8 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({
 
   useEffect(() => {
     teardownRef.current = false;
-    setIsOnline(navigator.onLine);
+    // Establish the external socket connection and publish its initial status.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     connect();
 
     // A backoff timer is not the only way back. These two cover the cases that
@@ -374,21 +388,15 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({
     // Tracked as well as acted on: a socket that cannot come back because the
     // device has no network is a different message to the user than one that
     // is being retried.
-    const onOnline = () => {
-      setIsOnline(true);
-      reconnectNow();
-    };
-    const onOffline = () => setIsOnline(false);
+    const onOnline = () => reconnectNow();
 
     window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       teardownRef.current = true;
       clearReconnectTimer();
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibilityChange);
 
       const socket = socketRef.current;

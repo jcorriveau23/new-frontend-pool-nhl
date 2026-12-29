@@ -76,6 +76,8 @@ export default function InstallAppPrompt() {
     window.addEventListener("appinstalled", onInstalled);
 
     if (isIos()) {
+      // One-time browser capability detection after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMethod("instructions");
     }
 

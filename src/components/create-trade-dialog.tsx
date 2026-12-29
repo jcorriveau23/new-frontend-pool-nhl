@@ -9,11 +9,10 @@ import {
   Position,
   PoolState,
   Trade,
-  TradeStatus,
   getPoolerAllPlayers,
 } from "@/data/pool/model";
 import { apiPost } from "@/lib/client-api";
-import { hasPoolPrivilege, usePoolContext } from "@/context/pool-context";
+import { usePoolContext } from "@/context/pool-context";
 import { PoolerNameText } from "./pooler-name";
 import { useUser } from "@/context/useUserData";
 import { useSession } from "@/context/useSessionData";
@@ -288,6 +287,8 @@ export default function CreateTradeDialog(props: CreateTradeDialogProps) {
       new Date(),
     );
 
+    // The dialog's editable selection is initialized when its input changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFromPoolerId(selection.fromPoolerId);
     setToPoolerId(selection.toPoolerId);
     setFromPlayers(selection.fromPlayers);

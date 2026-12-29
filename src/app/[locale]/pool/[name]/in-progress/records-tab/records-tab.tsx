@@ -151,7 +151,7 @@ export default function RecordsTab() {
   const currentMonth = months[months.length - 1] ?? null;
   const bestDay = records.find((record) => record.id === RecordId.BestDay);
 
-  const HighlightCard = ({
+  const renderHighlightCard = ({
     icon: Icon,
     title,
     name,
@@ -181,7 +181,7 @@ export default function RecordsTab() {
     </Card>
   );
 
-  const RecordRow = ({ record }: { record: SeasonRecord }) => {
+  const renderRecordRow = ({ record }: { record: SeasonRecord }) => {
     const Icon = RECORD_ICONS[record.id];
 
     return (
@@ -211,12 +211,12 @@ export default function RecordsTab() {
   return (
     <div className="flex flex-col gap-4 text-left">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <HighlightCard
-          icon={Crown}
-          title={t("SeasonLeader")}
-          name={seasonLeader?.participant ?? null}
-          points={seasonLeader?.getTotalPoolPoints() ?? null}
-          subtitle={
+        {renderHighlightCard({
+          icon: Crown,
+          title: t("SeasonLeader"),
+          name: seasonLeader?.participant ?? null,
+          points: seasonLeader?.getTotalPoolPoints() ?? null,
+          subtitle:
             seasonLeader && seasonRunnerUp
               ? t("PointsAheadOfRunnerUp", {
                   points:
@@ -224,38 +224,33 @@ export default function RecordsTab() {
                     seasonRunnerUp.getTotalPoolPoints(),
                   name: seasonRunnerUp.participant,
                 })
-              : t("NoContenderYet")
-          }
-        />
-        <HighlightCard
-          icon={Flame}
-          title={t("PoolerOfTheWeek")}
-          name={
-            currentWeek?.standings[0]
-              ? nameOf(currentWeek.standings[0].participantId)
-              : null
-          }
-          points={currentWeek?.standings[0]?.poolPoints ?? null}
-          subtitle={currentWeek ? formatDayRange(currentWeek) : "—"}
-        />
-        <HighlightCard
-          icon={CalendarRange}
-          title={t("PoolerOfTheMonth")}
-          name={
-            currentMonth?.standings[0]
-              ? nameOf(currentMonth.standings[0].participantId)
-              : null
-          }
-          points={currentMonth?.standings[0]?.poolPoints ?? null}
-          subtitle={currentMonth ? formatMonth(currentMonth.key) : "—"}
-        />
-        <HighlightCard
-          icon={Zap}
-          title={t("BestSingleDay")}
-          name={bestDay ? nameOf(bestDay.participantId) : null}
-          points={bestDay?.value ?? null}
-          subtitle={bestDay ? formatRecordDate(bestDay.dateLabel) : "—"}
-        />
+              : t("NoContenderYet"),
+        })}
+        {renderHighlightCard({
+          icon: Flame,
+          title: t("PoolerOfTheWeek"),
+          name: currentWeek?.standings[0]
+            ? nameOf(currentWeek.standings[0].participantId)
+            : null,
+          points: currentWeek?.standings[0]?.poolPoints ?? null,
+          subtitle: currentWeek ? formatDayRange(currentWeek) : "—",
+        })}
+        {renderHighlightCard({
+          icon: CalendarRange,
+          title: t("PoolerOfTheMonth"),
+          name: currentMonth?.standings[0]
+            ? nameOf(currentMonth.standings[0].participantId)
+            : null,
+          points: currentMonth?.standings[0]?.poolPoints ?? null,
+          subtitle: currentMonth ? formatMonth(currentMonth.key) : "—",
+        })}
+        {renderHighlightCard({
+          icon: Zap,
+          title: t("BestSingleDay"),
+          name: bestDay ? nameOf(bestDay.participantId) : null,
+          points: bestDay?.value ?? null,
+          subtitle: bestDay ? formatRecordDate(bestDay.dateLabel) : "—",
+        })}
       </div>
 
       <Card>
@@ -469,7 +464,9 @@ export default function RecordsTab() {
             <Table>
               <TableBody>
                 {records.map((record) => (
-                  <RecordRow key={record.id} record={record} />
+                  <React.Fragment key={record.id}>
+                    {renderRecordRow({ record })}
+                  </React.Fragment>
                 ))}
               </TableBody>
             </Table>

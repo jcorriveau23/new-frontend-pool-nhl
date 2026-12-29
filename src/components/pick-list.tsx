@@ -141,7 +141,7 @@ export default function PickList(props: Props) {
     );
   };
 
-  const Stat = ({
+  const renderStat = ({
     value,
     label,
     className,
@@ -169,21 +169,21 @@ export default function PickList(props: Props) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <Stat value={ownedCount} label={t("PicksOwned")} />
-        {acquiredCount > 0 ? (
-          <Stat
-            value={acquiredCount}
-            label={t("PicksAcquired")}
-            className="text-emerald-600 dark:text-emerald-400"
-          />
-        ) : null}
-        {tradedCount > 0 ? (
-          <Stat
-            value={tradedCount}
-            label={t("PicksTradedAway")}
-            className="text-muted-foreground"
-          />
-        ) : null}
+        {renderStat({ value: ownedCount, label: t("PicksOwned") })}
+        {acquiredCount > 0
+          ? renderStat({
+              value: acquiredCount,
+              label: t("PicksAcquired"),
+              className: "text-emerald-600 dark:text-emerald-400",
+            })
+          : null}
+        {tradedCount > 0
+          ? renderStat({
+              value: tradedCount,
+              label: t("PicksTradedAway"),
+              className: "text-muted-foreground",
+            })
+          : null}
       </div>
 
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

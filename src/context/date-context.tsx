@@ -5,7 +5,7 @@ and allow to update the selected date across the whole application.
 */
 import { fetchDailyGames } from "@/lib/client-data";
 import { useRouter, usePathname } from "@/i18n/routing";
-import React, { createContext, useContext, ReactNode, useEffect } from "react";
+import React, { createContext, useContext, ReactNode } from "react";
 import { Score } from "../data/nhl/game";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -48,21 +48,13 @@ export const DateProvider: React.FC<DateProviderProps> = ({ children }) => {
   const currentParams = new URLSearchParams(searchParams.toString());
   const currentDate = new Date();
 
-  // The default selected date is the one returned by the /now endpoint of the nhl api.
-  const [selectedDate, setSelectedDate] = React.useState<Date | null>(null);
-
-  // Update the selected date based on the query parameter. Re-runs when the
-  // parameter changes so browser back/forward restores the right date; the
-  // sentinel "now" parses to an invalid date and is ignored, which leaves the
-  // state untouched.
-  useEffect(() => {
-    if (querySelectedDate) {
-      const parsedDate = new Date(querySelectedDate + "T00:00:00");
-      if (!isNaN(parsedDate.getTime())) {
-        setSelectedDate(parsedDate);
-      }
+  const selectedDate = (() => {
+    if (querySelectedDate === "now") {
+      return null;
     }
-  }, [querySelectedDate]);
+    const parsedDate = new Date(querySelectedDate + "T00:00:00");
+    return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+  })();
 
   const query = useQuery({
     queryKey: ["daily_games", querySelectedDate],
@@ -71,7 +63,6 @@ export const DateProvider: React.FC<DateProviderProps> = ({ children }) => {
   });
 
   const updateDate = (newDate: Date | null) => {
-    setSelectedDate(newDate);
     // Optionally update the URL to reflect the new selected date
     if (newDate === null) {
       currentParams.delete("selectedDate");
@@ -82,15 +73,7 @@ export const DateProvider: React.FC<DateProviderProps> = ({ children }) => {
     router.push(`${pathName}?${currentParams.toString()}`);
   };
 
-  function parseDate(dateString: string): Date {
-    const [year, month, day] = dateString.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  }
-
   const updateDateWithString = (newDate: string) => {
-    const selectedDate = newDate === "now" ? new Date() : parseDate(newDate);
-
-    setSelectedDate(selectedDate);
     // Optionally update the URL to reflect the new selected date
     currentParams.set("selectedDate", newDate);
 

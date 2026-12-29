@@ -374,9 +374,6 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
   const searchParams = useSearchParams();
   const [poolInfo, setPoolInfo] = useState<Pool>(pool);
   const { currentDate, querySelectedDate, score } = useDateContext();
-  const [dailyPointsMade, setDailyPointsMade] =
-    useState<DailyPoolPointsMade | null>(null);
-
   const lastFormatDate = findLastScoredDate(poolInfo);
 
   // With no date selected, show the day of the game feed, but never past the
@@ -459,6 +456,7 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
       return;
     }
     hasChosenParticipant.current = true;
+    // Authentication resolves after mount; this seeds only the untouched fallback.
     setSelectedParticipant(userPoolUser.name);
     setSelectedPoolUser(userPoolUser);
   }, [userPoolUser]);
@@ -474,6 +472,8 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
     if (renamed === undefined || renamed.name === selectedParticipant) {
       return;
     }
+    // Keep a selected participant attached to its id when the owner renames it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedParticipant(renamed.name);
     setSelectedPoolUser(renamed);
   }, [poolInfo.participants, selectedPoolUser, selectedParticipant]);
@@ -546,7 +546,7 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
     [gameStateByTeam, poolInfo],
   );
 
-  React.useEffect(() => {
+  const dailyPointsMade = React.useMemo(() => {
     const dayInfo = poolInfo.context?.score_by_day?.[dateOfInterest];
 
     const forwardsDailyStatsTemp: Record<string, SkaterDailyInfo[]> = {};
@@ -555,32 +555,25 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
     const totalDailyPointsTemp: TotalDailyPoints[] = [];
     let cumulated = false;
 
-    for (let i = 0; i < poolInfo.participants.length; i += 1) {
-      // Parse all participants daily locked roster to query its daily stats.
-      const user = poolInfo.participants[i];
-
-      if (dayInfo && dayInfo[user.id].is_cumulated) {
-        cumulated = true;
-        // the information is cumulated in the pool directly get it from there since it
-        // is what is being used to display the cumulative page.
-        forwardsDailyStatsTemp[user.id] = getDailySkatersStatsWithCumulative(
-          dayInfo[user.id].roster.F,
-          poolInfo.settings.forwards_settings,
-        );
-        defendersDailyStatsTemp[user.id] = getDailySkatersStatsWithCumulative(
-          dayInfo[user.id].roster.D,
-          poolInfo.settings.defense_settings,
-        );
-        goaliesDailyStatsTemp[user.id] = getDailyGoaliesStatsWithCumulative(
-          dayInfo[user.id].roster.G,
-          poolInfo.settings.goalies_settings,
-          hasGameEnded,
-        );
-      } else {
-        // No derived scores for this day yet (e.g. previewing a future roster).
-        setDailyPointsMade(null);
-        return;
+    for (const user of poolInfo.participants) {
+      if (!dayInfo?.[user.id]?.is_cumulated) {
+        return null;
       }
+
+      cumulated = true;
+      forwardsDailyStatsTemp[user.id] = getDailySkatersStatsWithCumulative(
+        dayInfo[user.id].roster.F,
+        poolInfo.settings.forwards_settings,
+      );
+      defendersDailyStatsTemp[user.id] = getDailySkatersStatsWithCumulative(
+        dayInfo[user.id].roster.D,
+        poolInfo.settings.defense_settings,
+      );
+      goaliesDailyStatsTemp[user.id] = getDailyGoaliesStatsWithCumulative(
+        dayInfo[user.id].roster.G,
+        poolInfo.settings.goalies_settings,
+        hasGameEnded,
+      );
       totalDailyPointsTemp.push(
         new TotalDailyPoints(
           user.name,
@@ -592,14 +585,14 @@ export const PoolContextProvider: React.FC<PoolContextProviderProps> = ({
       );
     }
 
-    setDailyPointsMade({
+    return {
       dateOfInterest,
       cumulated,
       forwardsDailyStats: forwardsDailyStatsTemp,
       defendersDailyStats: defendersDailyStatsTemp,
       goaliesDailyStats: goaliesDailyStatsTemp,
       totalDailyPoints: totalDailyPointsTemp,
-    });
+    };
   }, [dateOfInterest, poolInfo, hasGameEnded]);
 
   // The always-current pool, and the reason it exists twice.

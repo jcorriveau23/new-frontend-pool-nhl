@@ -46,23 +46,30 @@ export default function SurvivorParticipantLinkInvitation({
   const userSession = useSession();
   const userData = useUser();
 
-  const [emailHash, setEmailHash] = React.useState<string | null>(null);
+  const [hashedEmail, setHashedEmail] = React.useState<{
+    email: string;
+    hash: string | null;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const userEmail = userData.info?.email;
+  const emailHash =
+    hashedEmail !== null && hashedEmail.email === userEmail
+      ? hashedEmail.hash
+      : null;
 
   React.useEffect(() => {
-    if (!userEmail) {
-      setEmailHash(null);
+    const email = userEmail;
+    if (!email) {
       return;
     }
 
     // Guards against a slow digest resolving after the signed in user changed,
     // which would show one user's invitation to the next.
     let isCurrent = true;
-    hashEmail(userEmail).then((hash) => {
+    hashEmail(email).then((hash) => {
       if (isCurrent) {
-        setEmailHash(hash);
+        setHashedEmail({ email, hash });
       }
     });
 

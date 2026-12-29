@@ -147,7 +147,7 @@ export default async function Standing(props: {
 
   // Year selector, paired with the draft totals so the header doubles as a
   // summary of what is being displayed.
-  const DraftHeader = () => (
+  const renderDraftHeader = () => (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border bg-card px-4 py-3">
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">{t("Year")}</span>
@@ -184,7 +184,7 @@ export default async function Standing(props: {
     </div>
   );
 
-  const RoundTable = (roundPicks: Data[]) => (
+  const renderRoundTable = (roundPicks: Data[]) => (
     // Every column stays visible at any width; the table keeps a floor width so
     // narrow screens scroll horizontally instead of squishing the cells.
     <Table className="min-w-[620px] border-t">
@@ -263,7 +263,7 @@ export default async function Standing(props: {
     </Table>
   );
 
-  const RenderRound = (round: number) => {
+  const renderRound = (round: number) => {
     const roundPicks = picks.filter((d) => d.roundNumber === round);
     const firstPick = roundPicks[0]?.overallPickNumber;
     const lastPick = roundPicks[roundPicks.length - 1]?.overallPickNumber;
@@ -291,7 +291,7 @@ export default async function Standing(props: {
           </div>
         </AccordionTrigger>
         <AccordionContent className="pb-0">
-          {RoundTable(roundPicks)}
+          {renderRoundTable(roundPicks)}
         </AccordionContent>
       </AccordionItem>
     );
@@ -304,7 +304,7 @@ export default async function Standing(props: {
           title={t("NhlDraftHistoryPageTitle")}
           subtitle={t("DraftYearSubtitle", { year: params.year })}
         />
-        <DraftHeader />
+        {renderDraftHeader()}
         <div className="rounded-xl border bg-card px-4 py-10 text-center text-muted-foreground">
           {t("NoDraftInfoForYear", { year: params.year })}
         </div>
@@ -318,14 +318,14 @@ export default async function Standing(props: {
         title={t("NhlDraftHistoryPageTitle")}
         subtitle={t("DraftYearSubtitle", { year: params.year })}
       />
-      <DraftHeader />
+      {renderDraftHeader()}
       {/* Only the first round is expanded by default: later rounds are long and
       rarely what someone lands on this page for. */}
       <Accordion
         defaultValue={[rounds[0].toString()]}
         className="overflow-hidden rounded-xl border bg-card"
       >
-        {rounds.map((r) => RenderRound(r))}
+        {rounds.map((r) => renderRound(r))}
       </Accordion>
     </div>
   );
